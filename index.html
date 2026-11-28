@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rail Voice Forms</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1419">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Voice Forms">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root{--bg:#0f1419;--card:#1a2129;--line:#2a333d;--txt:#e6edf3;--mut:#8b98a5;--acc:#f5a623;--ok:#3fb950;--bad:#f85149}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.4}
+  header{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);z-index:5}
+  header h1{font-size:17px;margin:0}
+  header select{width:auto;max-width:260px}
+  nav{display:flex;gap:6px;overflow-x:auto;padding:8px 14px;border-bottom:1px solid var(--line)}
+  nav button{white-space:nowrap;background:#1a2129;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+  nav button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+  main{max-width:900px;margin:0 auto;padding:14px}
+  h2{font-size:18px;margin:0 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+  label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+  input,select,textarea{width:100%;background:#0b1015;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+  input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--acc)}
+  textarea{min-height:54px;resize:vertical}
+  .field{margin-bottom:12px;border-radius:8px;padding:2px}
+  .field.active{outline:2px solid var(--acc);outline-offset:4px}
+  .sec{margin:18px 0 8px;font-weight:700;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:4px}
+  .sec .small{display:block;font-weight:400}
+  .chk{display:flex;gap:10px;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt);cursor:pointer}
+  .chk.inline{display:inline-flex;margin-right:14px;align-items:center}
+  .mic{float:right;background:none;border:none;font-size:16px;cursor:pointer;padding:0 2px;line-height:1}
+  .tgroup{display:flex;gap:6px}.tgroup input{flex:1}
+  .btn{background:#26303a;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+  .btn:hover{border-color:var(--mut)}
+  .btn.sm{padding:4px 10px;font-size:13px}
+  .btn.primary{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+  .btn.big{font-size:18px;padding:14px 20px}
+  .btn.on{background:var(--bad);border-color:var(--bad);color:#fff}
+  .danger{color:var(--bad)}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-left:auto}
+  .dot{width:12px;height:12px;border-radius:50%;background:#444}
+  .dot.listen{background:var(--bad);animation:p 1s infinite}.dot.speak{background:var(--acc)}
+  @keyframes p{50%{opacity:.3}}
+  #live{font-style:italic;color:var(--acc);min-height:20px;margin-top:8px}
+  .small{font-size:12px;color:var(--mut)}
+  .warn{background:#3d2a10;border-color:#6b4a14;color:#f5c26b}
+  .rowcard{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;background:#141a21}
+  .rowhead{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:8px;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .grid .wide{grid-column:1/-1}
+  table.mwt{width:100%;border-collapse:collapse;font-size:14px}
+  table.mwt th{font-size:11px;color:var(--mut);font-weight:400;text-align:left;padding:2px 4px}
+  table.mwt td{padding:3px 4px}
+  table.mwt input{padding:6px;min-width:56px}
+  .calc{font-weight:700;color:var(--acc)}
+  .sigimg{background:#fff;border-radius:6px;max-height:70px;display:block;margin-bottom:6px}
+  .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .thumb{position:relative}.thumb img{max-height:140px;border-radius:6px;background:#fff;display:block}
+  .thumb button{position:absolute;top:4px;right:4px}
+  .info{background:#141a21;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:12px;font-size:14px}
+  .info ol{margin:6px 0 10px 18px;padding:0}
+  .log-row{display:grid;grid-template-columns:130px 90px 1fr 34px;gap:6px;margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .chips button{font-size:13px;padding:6px 10px}
+  .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20;padding:10px}
+  .sheet{background:var(--card);border-radius:10px;padding:14px;width:100%;max-width:640px}
+  #pad{width:100%;background:#fff;border-radius:6px;touch-action:none;display:block;margin:8px 0}
+  #printArea{display:none}
+  @media (max-width:560px){.log-row{grid-template-columns:1fr 1fr}.log-row textarea{grid-column:1/-1}}
+  @media print{
+    body{background:#fff;color:#000}
+    body>*:not(#printArea){display:none!important}
+    #printArea{display:block;font-size:12px;color:#000}
+    #printArea h1{font-size:18px;margin:0 0 4px}
+    #printArea h3{font-size:13px;margin:12px 0 4px;border-bottom:1px solid #000}
+    #printArea .kv{display:flex;gap:8px;border-bottom:1px solid #ccc;padding:3px 0}
+    #printArea .kv b{width:240px;flex:none}
+    #printArea table{width:100%;border-collapse:collapse;margin:4px 0}
+    #printArea td,#printArea th{border:1px solid #000;padding:3px;vertical-align:top;text-align:left}
+    #printArea img{max-width:100%;max-height:300px}
+    #printArea td img{max-height:40px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎙️ Rail Voice Forms</h1>
+  <select id="jobSel" title="Shift"></select>
+  <button class="btn sm" id="newJobBtn">＋ New shift</button>
+  <div id="status"><span class="dot" id="dot"></span><span id="statusTxt">Ready</span></div>
+</header>
+<nav id="tabs"></nav>
+<main>
+  <div class="card warn" id="unsupported" style="display:none">
+    Voice input isn't supported in this browser. Open this file in <b>Chrome</b> or <b>Edge</b>. You can still fill forms by typing.
+  </div>
+  <div class="card warn small">
+    <b>Drafting aid only.</b> Voice recognition can mishear names, numbers and times. Check every entry before relying on it, and complete and sign the official NRF forms as your network rules require. Calculations are shown to help you check your own work.
+  </div>
+  <div class="card" id="voiceBar">
+    <div class="bar">
+      <button class="btn primary" id="fillBtn">▶ Fill by voice</button>
+      <button class="btn" id="stopBtn">■ Stop</button>
+      <button class="btn" id="readBtn">🔊 Read back</button>
+      <button class="btn" id="printBtn">🖨 Print / PDF</button>
+      <button class="btn" id="shareBtn">📤 Share text</button>
+      <label class="chk inline"><input type="checkbox" id="skipFilled" checked> Skip filled fields</label>
+    </div>
+    <div id="live"></div>
+    <div class="small">While answering, say <b>"skip"</b>, <b>"go back"</b>, <b>"repeat"</b>, <b>"clear"</b> or <b>"stop"</b>. Say <b>"nil"</b> for nothing to report. For times, say <b>"now"</b> or something like "14 30". Signatures and photos are done on screen.</div>
+  </div>
+  <div id="formArea"></div>
+  <div class="card">
+    <div class="bar">
+      <button class="btn" id="backupBtn">⬇ Backup all shifts</button>
+      <button class="btn" id="restoreBtn">⬆ Restore backup</button>
+      <input type="file" id="restoreFile" accept="application/json" style="display:none">
+      <button class="btn danger" id="delJobBtn">🗑 Delete this shift</button>
+    </div>
+    <div class="small" style="margin-top:6px">Everything is stored on this device only, in this browser.</div>
+  </div>
+</main>
+<div id="printArea"></div>
+<div class="modal" id="padModal"><div class="sheet">
+  <b id="padTitle">Sign</b>
+  <canvas id="pad" width="600" height="220"></canvas>
+  <div class="bar"><button class="btn" id="padClear">Clear</button><button class="btn" id="padCancel">Cancel</button><button class="btn primary" id="padSave">Save</button></div>
+</div></div>
+
+<script>
+// ================= helpers =================
+const $=s=>document.querySelector(s);
+const el=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e;};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad2=n=>String(n).padStart(2,'0');
+const nowHM=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes());};
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());};
+const fmtDate=s=>s&&/^\d{4}-\d\d-\d\d$/.test(s)?s.split('-').reverse().join('/'):(s||'');
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const fid=k=>'f_'+k.replace(/\W/g,'_');
+const filled=v=>Array.isArray(v)?v.length>0:(v!==undefined&&v!==null&&v!==''&&v!==false);
+
+// ================= form definitions =================
+const T=(k,l,q,o={})=>({k,l,q,t:'text',...o});
+const CHK=(k,l,q)=>({k,l,q,t:'check'});
+const DATE={k:'job.date',l:'Date',t:'date'};
+const SIGNALLER=(locLabel='Location / panel')=>[{t:'h',l:'Signaller details'},T('job.sigName','Signaller name','Signaller name?'),T('job.sigPanel',locLabel,'Signaller location or panel?'),T('job.sigContact','Signaller contact No.','Signaller contact number?',{digits:1,confirm:1})];
+const PO=(title='Protection Officer details')=>[{t:'h',l:title},T('job.poName','PO name','Protection Officer name?'),{k:'job.poSig',l:'PO signature',t:'sig'},T('job.poContact','PO contact No.','Protection Officer contact number?',{digits:1,confirm:1}),T('job.poRsw','RSW or RIW No.','R S W or R I W number?',{digits:1,confirm:1}),T('job.poDesig','Designation','Designation?'),T('job.duration','Planned duration','Planned duration?')];
+const WS=T('job.wsName','Workplace Supervisor details','Workplace Supervisor details?');
+const TOW=T('job.typeOfWork','Type of work','Type of work?');
+const LOC=(n='')=>[{t:'h',l:n+'Worksite location',note:'If completing this form for an adjacent line, enter the details of the adjacent line, not the line being worked on.'},T('job.lines','On the … lines','Worksite location. On which lines?')];
+const BETWEEN=[T('job.between','Between','Between where?'),T('job.and','And','And where?')];
+const NOTES=id=>({k:id+'.notes',l:'Notes',t:'area',q:'Any notes?'});
+const DIAG=id=>({k:id+'.diagram',l:'Diagram / map of the worksite protection arrangements',t:'photo'});
+const MWT=(id,rows,max)=>({k:id+'.mwt',t:'mwt',l:'Minimum Warning Time calculations',rows,max,q:'Do you want to do a minimum warning time calculation?'});
+
+const ACK=['hold the applicable and current Rail Safety Worker Authorisation','have been briefed on the identified hazards and controls','have been briefed on the risks from adjacent lines and/or worksites','have been briefed on the planned worksite protection','understand the limits of the worksite','have been briefed on the contents of the Worksite Protection Plan','have been shown the worksite protection diagram or map'];
+
+const QS=[
+  ['location','Location / chainage / station','Where were you working today?'],
+  ['weather','Weather & site conditions','What was the weather and site conditions?'],
+  ['access','Track access / possession / permits','Any track possession, worksite protection or permit details?'],
+  ['workforce','Workforce & subcontractors','How many workers on site, and which subcontractors?'],
+  ['plant','Plant & equipment','What plant and equipment was used?'],
+  ['work','Work completed','Describe the work completed today.'],
+  ['materials','Materials delivered / used','Any materials delivered or used?'],
+  ['delays','Delays / issues','Were there any delays or issues?'],
+  ['safety','Safety – incidents, near misses, toolbox','Any safety incidents, near misses, or toolbox talks?'],
+  ['environment','Environmental / community','Any environmental or community issues?'],
+  ['visitors','Visitors / inspections','Any visitors or inspections on site?'],
+  ['instructions','Instructions / variations','Any instructions received or scope variations?'],
+  ['next','Plan for next shift','What is planned for the next shift?'],
+];
+
+const FORMS=[
+ {id:'017',short:'017 PO Diary',name:"NRF 017 Protection Officer's Diary",special:'log'},
+ {id:'014',short:'014 Briefing',name:'NRF 014 Worksite Protection Pre-work Briefing',fields:[
+   DATE,...PO().slice(0,4),
+   T('014.location','Work location','What is the work location?'),
+   T('014.scope','Scope of work','What is the scope of work?'),
+   T('014.protection','Worksite protection (refer to Worksite Protection Plan for details)','What worksite protection is being used?'),
+   {t:'h',l:'Hazards & controls'},
+   {k:'014.hazards',t:'table',rowName:'hazard',q:'Now the hazards and controls.',init:[{hazard:'Approaching rail traffic'}],cols:[
+     {k:'hazard',l:'Hazard',t:'area',q:'What is the hazard?'},
+     {k:'control',l:'Controls',t:'area',q:r=>`What is the control for ${r.hazard||'that hazard'}?`},
+     {k:'person',l:'Person responsible for control',q:'Who is responsible for that control?'}]},
+   CHK('014.finalInspection','A final site inspection has been conducted immediately before commencing work, and any new hazards and controls have been included.','Has a final site inspection been done immediately before starting work, with any new hazards and controls included?'),
+   {t:'h',l:'Workplace Supervisor details'},
+   T('job.wsName','Workplace Supervisor name','Workplace Supervisor name?'),{k:'014.wsSig',l:'Workplace Supervisor signature',t:'sig'},
+   T('014.wsContact','Workplace Supervisor contact No.','Workplace Supervisor contact number?',{digits:1,confirm:1}),
+   CHK('014.wsAck','Yes – the Workplace Supervisor acknowledges that the Protection Officer will arrange worksite protection as required.','Does the Workplace Supervisor acknowledge that the Protection Officer will arrange worksite protection as required?'),
+   {t:'h',l:'Participant acknowledgement'},
+   {t:'info',html:`<b>Note:</b> Recipients of the briefing are to question the Briefer if they don't understand any part of this briefing.<br><b>All workers listed below acknowledge that they:</b><ol>${ACK.map(a=>`<li>${a}</li>`).join('')}</ol>`,btn:{l:'🔊 Read briefing aloud to crew',fn:()=>briefAloud()}},
+   {k:'014.participants',t:'table',rowName:'participant',q:'Now the participants.',cols:[
+     {k:'name',l:'Name',q:'Participant name?'},{k:'sig',l:'Signature',t:'sig'},
+     {k:'time',l:'Time of briefing',t:'time',auto:'now'},{k:'amend',l:'Amendment briefing (hh:mm & initial)'}]},
+ ]},
+ {id:'015A',short:'015A WPP',name:'NRF 015A Worksite Protection Plan',fields:[
+   DATE,...SIGNALLER(),...PO(),WS,
+   {k:'015A.prot',t:'select',l:'Worksite protection',opts:['LPA','TOA','Work within a Maintenance Centre or stabling yard'],
+     alias:{'LPA':['lpa','l p a','local possession'],'TOA':['toa','t o a','track occupancy'],'Work within a Maintenance Centre or stabling yard':['maintenance','stabling','yard','centre','center']},
+     q:'Worksite protection. L P A, T O A, or work within a maintenance centre or stabling yard?'},
+   TOW,...LOC(),...BETWEEN,NOTES('015A'),DIAG('015A')]},
+ {id:'015B',short:'015B LW',name:'NRF 015B Worksite Protection Plan (LW)',fields:[
+   DATE,...SIGNALLER(),...PO(),WS,TOW,...LOC(),...BETWEEN,
+   {t:'h',l:'Worksite assessment'},
+   CHK('015B.register','The Lookout Working Prohibited Locations Register has been consulted.','Has the Lookout Working Prohibited Locations Register been consulted?'),
+   {k:'015B.warning',t:'multi',l:'Warning method',opts:['Whistle','Horn','Voice','Other'],q:'Warning method? Whistle, horn, voice or other?'},
+   {t:'h',l:'Minimum Warning Time calculations'},
+   T('015B.speed','Maximum track speed','Maximum track speed in kilometres per hour?',{t:'num',unit:'km/h'}),
+   T('015B.nLook','Number of Lookouts used','Number of lookouts used?',{t:'num'}),
+   T('015B.lookPos1','Position of Lookouts','Position of the first lookout, in kilometres?',{t:'num',unit:'km'}),
+   T('015B.lookPos2','… and','Position of the second lookout, in kilometres?',{t:'num',unit:'km'}),
+   T('015B.nAdd','Number of additional Lookouts used','Number of additional lookouts used?',{t:'num'}),
+   T('015B.addPos1','Position of additional Lookouts','Position of the first additional lookout, in kilometres?',{t:'num',unit:'km'}),
+   T('015B.addPos2','… and','Position of the second additional lookout, in kilometres?',{t:'num',unit:'km'}),
+   MWT('015B',4,8),
+   {t:'h',l:'Where is the safe place identified for the Lookouts and the workers?'},
+   T('015B.safeLook','Lookouts','Where is the safe place for the lookouts?'),
+   T('015B.safeWork','Workers','Where is the safe place for the workers?'),
+   CHK('015B.briefed','Yes – the workers have been briefed about these work details.','Have the workers been briefed about these work details?'),
+   NOTES('015B'),DIAG('015B')]},
+ {id:'015C',short:'015C ASB',name:'NRF 015C Worksite Protection Plan (ASB)',fields:[
+   DATE,...PO('1. ASB request – Protection Officer details'),TOW,
+   ...LOC('2. '),
+   T('015C.fromSig','From … Sigs','From which signal?'),T('015C.toSig','To … Sigs / terminal line','To which signal or terminal line?'),
+   {t:'h',l:'3. Protection to be used (attach diagram/map)'},
+   {k:'015C.protUsed',t:'multi',l:'Protection to be used',opts:['Signal/s at STOP with blocking facilities applied','Removal of ESML/EOL key','Points secured','Lookout'],
+     alias:{'Signal/s at STOP with blocking facilities applied':['signal','blocking'],'Removal of ESML/EOL key':['esml','eol','e s m l','key'],'Points secured':['points'],'Lookout':['lookout','look out']},
+     q:'Protection to be used? Signals at stop with blocking, removal of E S M L or E O L key, points secured, or lookout?'},
+   MWT('015C',2,4),
+   T('015C.other1','Protection required from other Signallers at (location/panel)','Is protection required from other signallers? Give the location or panel, or say nil.'),
+   T('015C.other2','… and (location/panel)',''),
+   {t:'h',l:'4. Assurances (confirm the details provided by the Signaller)'},
+   CHK('015C.entry','All points of entry into the affected portion of track are protected and blocking facilities applied.','Are all points of entry into the affected portion of track protected, with blocking facilities applied?'),
+   T('015C.lastTraffic','The last rail traffic to pass the protection was (rail traffic ID)','What was the last rail traffic to pass the protection?',{digits:1,confirm:1}),
+   T('015C.lastLoc','The last known location of rail traffic is','What is the last known location of rail traffic?'),
+   CHK('015C.noApproach','Confirmed there is no approaching rail traffic between protection and worksite.','Do you confirm there is no approaching rail traffic between the protection and the worksite?'),
+   {t:'h',l:'5. Authorisation – Authorised by Signaller'},
+   T('015C.authName','Signaller name','Authorising signaller name?'),T('015C.authPanel','Location / panel','Signaller location or panel?'),
+   T('015C.authTime','Time (hr)','Authorised at what time?',{t:'time'}),{k:'015C.authDate',l:'Date',t:'date'},
+   T('015C.protNo','Protection number','Protection number?',{digits:1,confirm:1}),
+   T('015C.authNotes','Notes','Any authorisation notes?'),
+   {t:'h',l:'6 & 7. Temporarily suspending / re-establishing ASB'},
+   {k:'015C.cycles',t:'table',rowName:'suspension',q:'Suspensions and re-establishing A S B.',cols:[
+     {k:'s1',t:'check',l:'Suspend: provided name and worksite location',q:'Suspending. Have you provided your name and worksite location?'},
+     {k:'s2',t:'check',l:'Suspend: workers and equipment clear of the Danger Zone',q:'Are workers and equipment clear of the danger zone?'},
+     {k:'s3',t:'check',l:'Suspend: provided protection number',q:'Have you provided the protection number?'},
+     {k:'suspAt',t:'time',l:'ASB suspended at',q:'A S B suspended at what time?'},
+     {k:'r1',t:'check',l:'Re-establish: worksite location is identical',q:'Re-establishing. Is the worksite location identical?'},
+     {k:'r2',t:'check',l:'Re-establish: all points of entry protected and blocking facilities applied',q:'Are all points of entry protected with blocking facilities applied?'},
+     {k:'rTraffic',l:'Last rail traffic to pass the protection (ID)',q:'Last rail traffic to pass the protection?',digits:1,confirm:1},
+     {k:'rLoc',l:'Last known location of rail traffic',q:'Last known location of rail traffic?'},
+     {k:'r3',t:'check',l:'Re-establish: no approaching rail traffic between protection and worksite',q:'Is there no approaching rail traffic between protection and worksite?'},
+     {k:'reAt',t:'time',l:'ASB re-established at',q:'A S B re-established at what time?'},
+     {k:'rProt',l:'Protection number',q:'New protection number?',digits:1,confirm:1}]},
+   T('015C.cycleNotes','Notes','Any notes on the suspensions?',{t:'area'}),
+   {t:'h',l:'8. Ending'},
+   CHK('015C.end1','Provided name and worksite location','Ending. Have you provided your name and worksite location?'),
+   CHK('015C.end2','Workers and equipment are clear of the Danger Zone','Are workers and equipment clear of the danger zone?'),
+   CHK('015C.end3','Provided protection number','Have you provided the protection number?'),
+   T('015C.endAt','Ended at (hr)','A S B ended at what time?',{t:'time'})]},
+ {id:'015D',short:'015D TWA/SKS',name:'NRF 015D Worksite Protection Plan (TWA and SKS)',fields:[
+   {k:'015D.kind',t:'select',l:'Protection type',opts:['TWA','Signal Key Switch Blocking'],alias:{'TWA':['twa','t w a','track work'],'Signal Key Switch Blocking':['key switch','sks','s k s','signal key']},q:'Is this T W A, or signal key switch blocking?'},
+   DATE,...PO(),WS,TOW,...LOC(),...BETWEEN,
+   {t:'h',l:'TWA worksite kilometre location'},
+   T('015D.km1f','From (km)','T W A worksite from which kilometre?',{t:'num',unit:'km'}),T('015D.km1t','To (km)','To which kilometre?',{t:'num',unit:'km'}),
+   T('015D.km2f','From (km) – second section','',{t:'num',unit:'km'}),T('015D.km2t','To (km) – second section','',{t:'num',unit:'km'}),
+   {t:'h',l:'Signal protection'},
+   T('015D.sigs','Signals (up to 8)','Which signals provide protection?',{digits:1}),
+   MWT('015D',1,4),
+   {t:'h',l:'Handsignaller details'},
+   {k:'015D.hs',t:'table',rowName:'handsignaller',max:8,q:'Now the handsignallers.',cols:[{k:'name',l:'Name',q:'Handsignaller name?'},{k:'loc',l:'Sig / km',q:'At which signal or kilometre?'}]},
+   {t:'h',l:'Assurances (confirm the details provided by the Signaller)'},
+   T('015D.lastTraffic','The last rail traffic to pass the protection was (rail traffic ID)','What was the last rail traffic to pass the protection?',{digits:1,confirm:1}),
+   T('015D.lastLoc','The last known location of rail traffic is','What is the last known location of rail traffic?'),
+   CHK('015D.noApproach','Confirmed there is no approaching rail traffic between protection and worksite.','Do you confirm there is no approaching rail traffic between the protection and the worksite?'),
+   ...SIGNALLER('Location'),NOTES('015D'),DIAG('015D'),
+   {t:'h',l:'Before allowing workers to enter the Danger Zone, confirm:'},
+   CHK('015D.c1','All entry points into the affected portion of track have been reduced or protected','Have all entry points into the affected portion of track been reduced or protected?'),
+   CHK('015D.c2','The Handsignaller has removed the key from the signal key switch and the signal is at STOP','Has the handsignaller removed the key from the signal key switch, with the signal at stop?'),
+   CHK('015D.c3','The Handsignaller has arranged for the controlled absolute signal to be kept at STOP','Has the handsignaller arranged for the controlled absolute signal to be kept at stop?'),
+   CHK('015D.c4','If removed, railway track signals have been replaced','If removed, have railway track signals been replaced?'),
+   {t:'h',l:'Rail traffic through the worksite',note:'Tap "Now" to stamp each time as it happens.'},
+   {k:'015D.traffic',t:'table',rowName:'rail traffic',q:'Rail traffic log.',cols:[
+     {k:'id',l:'Rail traffic ID',q:'Rail traffic I D?',digits:1,confirm:1},{k:'arr',l:'Arrival time',t:'time',auto:'now'},
+     {k:'dep',l:'Departure time',t:'time'},{k:'sks',l:'SKS key removed time',t:'time'},
+     {k:'speed',l:'Speed through worksite',t:'num'},{k:'clrWs',l:'Cleared worksite time',t:'time'},
+     {k:'clrSig',l:'Cleared signal time',t:'time'},{k:'prot',l:'Protection confirmed time',t:'time'}]}]},
+ {id:'SD',short:'Daily Site Diary',name:'Daily Site Diary',fields:[
+   DATE,
+   {k:'SD.client',t:'select',l:'Client / network',opts:['Sydney Trains','Sydney Metro','Webuild','Other']},
+   T('SD.project','Project','Project name?'),
+   {k:'SD.shift',t:'select',l:'Shift',opts:['Day','Night','Weekend possession'],q:'Day shift, night shift, or weekend possession?',alias:{'Day':['day'],'Night':['night'],'Weekend possession':['weekend','possession']}},
+   T('SD.author','Prepared by','Who is preparing the diary?'),
+   ...QS.map(([k,l,q])=>T('SD.'+k,l,q,{t:'area'}))]},
+];
+const formById=id=>FORMS.find(f=>f.id===id);
+
+// ================= storage =================
+const memStore={};
+const LS=(()=>{try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage;}catch(e){
+  setTimeout(()=>alert('This browser is blocking storage for this page, so nothing will be saved after you close it. Open the file directly in Chrome or Edge.'),500);
+  return{getItem:k=>memStore[k]??null,setItem:(k,v)=>{memStore[k]=String(v);}};}})();
+let jobs=JSON.parse(LS.getItem('nrf_jobs')||'[]');
+let cur=LS.getItem('nrf_cur');
+let activeTab=LS.getItem('nrf_tab')||'017';
+if(!formById(activeTab)) activeTab='017';
+const CARRY=['job.poName','job.poContact','job.poRsw','job.poDesig','job.poSig','SD.client','SD.project','SD.author'];
+function persist(){try{LS.setItem('nrf_jobs',JSON.stringify(jobs));LS.setItem('nrf_cur',cur);}catch(e){alert('Storage is full. Back up your shifts, then delete old shifts or photos.');}}
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{persist();renderJobSel();},300);}
+function job(){return jobs.find(j=>j.id===cur);}
+function newJob(from){const j={id:String(Date.now()),v:{'job.date':todayISO()}};if(from)CARRY.forEach(k=>{if(from.v[k])j.v[k]=from.v[k];});jobs.unshift(j);cur=j.id;persist();}
+if(!job()){ if(jobs.length) cur=jobs[0].id; else newJob(); }
+const V=()=>job().v;
+const getV=k=>V()[k];
+function setV(k,val){V()[k]=val;save();}
+function rows(f){let r=getV(f.k);if(!Array.isArray(r)){r=JSON.parse(JSON.stringify(f.init||[]));V()[f.k]=r;}return r;}
+function mwtRows(f){let r=getV(f.k);if(!Array.isArray(r)){r=Array.from({length:f.rows||1},()=>({}));V()[f.k]=r;}return r;}
+function logArr(){let a=getV('017.log');if(!Array.isArray(a)){a=[];V()['017.log']=a;}return a;}
+function jobTitle(j){const v=j.v;return `${fmtDate(v['job.date'])} · ${v['job.lines']?v['job.lines']+' lines':(v['014.location']||v['SD.project']||'New shift')}`;}
+function renderJobSel(){const s=$('#jobSel');s.innerHTML=jobs.map(j=>`<option value="${j.id}" ${j.id===cur?'selected':''}>${esc(jobTitle(j))}</option>`).join('');}
+
+// ================= speech =================
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR) $('#unsupported').style.display='block';
+const synth=window.speechSynthesis;
+let running=false,handsFree=false,rec=null;
+function setStatus(t,mode){$('#statusTxt').textContent=t;$('#dot').className='dot '+(mode||'');}
+function pickVoice(){const vs=synth.getVoices();return vs.find(v=>/en-AU/i.test(v.lang))||vs.find(v=>/en-GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));}
+function say(text){
+  return new Promise(res=>{
+    if(!synth||!text){res();return;}
+    synth.cancel();
+    const u=new SpeechSynthesisUtterance(text);const v=pickVoice();if(v){u.voice=v;u.lang=v.lang;}else u.lang='en-AU';
+    u.rate=1.05;let done=false;const fin=()=>{if(!done){done=true;clearTimeout(to);setStatus('Ready');res();}};
+    u.onend=u.onerror=fin;const to=setTimeout(fin,Math.max(4000,text.length*110));
+    setStatus('Speaking…','speak');synth.speak(u);
+  });
+}
+function listen(){
+  return new Promise(res=>{
+    if(!SR){res('');return;}
+    try{rec&&rec.abort();}catch(e){}
+    const r=new SR();rec=r;r.lang='en-AU';r.interimResults=true;r.continuous=false;
+    let fin='';
+    r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else interim+=t;}$('#live').textContent=(fin+' '+interim).trim();};
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){alert('Microphone access is blocked. Allow the microphone for this page and try again.');running=false;handsFree=false;}};
+    r.onend=()=>{setStatus('Ready');res(fin.trim());};
+    setStatus('Listening…','listen');r.start();
+  });
+}
+function stopAll(){running=false;handsFree=false;try{rec&&rec.abort();}catch(e){}synth&&synth.cancel();highlight(null);setStatus('Stopped');$('#live').textContent='';if(activeTab==='017')render();}
+
+const norm=s=>s.toLowerCase().replace(/[.,!?]/g,'').trim();
+const CMDS={skip:/^(skip|next|pass|skip it)$/,back:/^(go back|back|previous)$/,repeat:/^(repeat|say again|again|pardon)$/,stop:/^(stop|finish|end|cancel|stop listening)$/,clear:/^(clear|clear it|clear that)$/};
+const cmdOf=s=>{const n=norm(s);for(const k in CMDS)if(CMDS[k].test(n))return k;return null;};
+const isNil=t=>/^(none|nil|nothing|nothing to report|n\/?a|not applicable)$/.test(norm(t));
+const spell=s=>String(s).replace(/(\d)/g,' $1 ').replace(/\s+/g,' ').trim();
+const WN={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100};
+function parseNum(s){const n=norm(s).replace(/ point /g,'.');const m=n.match(/-?\d+(\.\d+)?/);if(m)return parseFloat(m[0]);let tot=0,hit=false;for(const w of n.split(/\s+/)){if(w in WN){hit=true;tot=w==='hundred'?(tot||1)*100:tot+WN[w];}}return hit?tot:null;}
+function parseTime(s){
+  const low=s.toLowerCase();let n=norm(s).replace(/o'?clock/,'').replace(/\bhundred\b/,'00');
+  if(/\bnow\b/.test(n))return nowHM();
+  const ap=/\bp ?m\b|p\.m/.test(low)?'p':(/\ba ?m\b|a\.m/.test(low)?'a':'');
+  let h,mi,m=n.match(/\b(\d{3,4})\b/);
+  if(m&&!n.includes(':')){h=+m[1].slice(0,-2);mi=+m[1].slice(-2);}
+  else{m=n.match(/(\d{1,2})(?:[: ](\d{2}))?/);if(!m)return null;h=+m[1];mi=+(m[2]||0);}
+  if(ap==='p'&&h<12)h+=12;if(ap==='a'&&h===12)h=0;if(h>23||mi>59)return null;return pad2(h)+':'+pad2(mi);
+}
+function matchOpts(f,text){const n=norm(text);return f.opts.filter(o=>((f.alias&&f.alias[o])||[o.toLowerCase()]).some(a=>n.includes(a)));}
+
+async function ask(q){
+  for(let i=0;i<2&&running;i++){
+    await say(q);if(!running)return{cmd:'stop'};
+    const t=await listen();$('#live').textContent='';
+    if(!running)return{cmd:'stop'};
+    if(t){const c=cmdOf(t);return c?{cmd:c}:{text:t};}
+    q="Sorry, I didn't catch that. "+q;
+  }
+  return running?{cmd:'skip'}:{cmd:'stop'};
+}
+async function askYN(q){
+  for(let i=0;i<2;i++){
+    const r=await ask(q);if(r.cmd)return r.cmd;const n=norm(r.text);
+    if(/^(yes|yeah|yep|yup|correct|affirmative|confirmed|confirm|that's right|right|sure|ok|okay|check|done)\b/.test(n))return'yes';
+    if(/^(no|nope|negative|wrong|incorrect|nah|not)\b/.test(n))return'no';
+    q='Please say yes or no. '+q;
+  }
+  return'skip';
+}
+// asks for one value; returns {val} or {cmd}
+async function capture(f,row){
+  const t=f.t||'text';const q=typeof f.q==='function'?f.q(row||{}):f.q;
+  if(t==='check'){const r=await askYN(q);return r==='yes'?{val:true}:r==='no'?{val:false}:{cmd:r};}
+  while(running){
+    const r=await ask(q);if(r.cmd)return r;
+    let val=r.text;
+    if(isNil(val))return{val:t==='num'||t==='time'?'':'Nil'};
+    if(t==='time'){val=parseTime(val);if(!val){await say('I need a time, like 14 30, or say now.');continue;}}
+    else if(t==='num'){const n=parseNum(val);if(n===null){await say('I need a number.');continue;}val=String(n);}
+    else if(t==='select'||t==='multi'){const m=matchOpts(f,val);if(!m.length){await say('The options are: '+f.opts.join(', ')+'.');continue;}val=t==='select'?m[0]:m;}
+    else if(f.digits)val=val.trim().toUpperCase();
+    else{val=cap(val.trim());if(t==='area'&&!/[.!?]$/.test(val))val+='.';}
+    if(f.confirm){const yn=await askYN(`I heard ${spell(val)}. Is that correct?`);if(yn==='no')continue;if(yn!=='yes')return{cmd:yn};}
+    return{val};
+  }
+  return{cmd:'stop'};
+}
+
+function highlight(k){
+  document.querySelectorAll('.field.active').forEach(e=>e.classList.remove('active'));
+  if(!k)return;const e=document.getElementById(fid(k));if(e){e.classList.add('active');e.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+
+async function fillTable(f){
+  const rs=rows(f);if(f.q)await say(f.q);
+  for(const row of rs){for(const col of f.cols){
+    if(!col.q||filled(row[col.k]))continue;highlight(f.k);
+    const r=await capture(col,row);if(r.cmd==='stop')return r;if(r.cmd)continue;
+    row[col.k]=r.val;save();render();highlight(f.k);
+  }}
+  while(running){
+    if(f.max&&rs.length>=f.max)break;
+    const yn=await askYN(`Add ${rs.length?'another':'a'} ${f.rowName}?`);
+    if(yn!=='yes')return yn==='stop'||yn==='back'?{cmd:yn}:{};
+    const row=newRow(f);rs.push(row);save();render();highlight(f.k);
+    for(const col of f.cols){
+      if(!col.q)continue;const r=await capture(col,row);if(r.cmd==='stop')return r;if(r.cmd)continue;
+      row[col.k]=r.val;save();render();highlight(f.k);
+    }
+  }
+  return{};
+}
+async function fillMwt(f){
+  const rs=mwtRows(f);
+  const yn0=await askYN(f.q);if(yn0!=='yes')return yn0==='stop'||yn0==='back'?{cmd:yn0}:{};
+  let i=rs.findIndex(r=>!filled(r.s));if(i<0)i=rs.length;
+  while(running){
+    if(i>=rs.length){if(f.max&&rs.length>=f.max){await say('That is the maximum number of calculations.');break;}rs.push({});}
+    const row=rs[i];
+    for(const [k,q] of [['s','See time, in seconds?'],['m','Move time, in seconds?'],['speed','Track speed, in kilometres per hour?']]){
+      const r=await capture({t:'num',q},row);if(r.cmd==='stop')return r;if(r.val!==undefined)row[k]=r.val;save();render();highlight(f.k);
+    }
+    const c=calc(row);if(c.mwt!==undefined)await say(`Minimum warning time ${c.mwt} seconds.`+(c.dist!==''?` Minimum sighting distance ${c.dist} metres.`:''));
+    i++;if(await askYN('Another calculation?')!=='yes')break;
+  }
+  return{};
+}
+function calc(r){const s=parseFloat(r.s),m=parseFloat(r.m),sp=parseFloat(r.speed);if(isNaN(s)||isNaN(m))return{};const mwt=s+m+10;return{mwt,dist:isNaN(sp)?'':Math.ceil(mwt*sp/3.6)};}
+
+async function voiceFill(){
+  const F=formById(activeTab);
+  if(!SR){alert('Voice is not supported in this browser. Use Chrome or Edge.');return;}
+  if(F.special==='log'){handsFree?stopAll():handsFreeLog();return;}
+  running=true;const list=F.fields.filter(f=>f.q);let i=0,force=-1;
+  await say(`Starting ${F.name.replace(/^NRF /,'N R F ')}.`);
+  while(running&&i<list.length){
+    const f=list[i];highlight(f.k);let res;
+    if(f.t==='table')res=await fillTable(f);
+    else if(f.t==='mwt')res=await fillMwt(f);
+    else{
+      if($('#skipFilled').checked&&filled(getV(f.k))&&i!==force){i++;continue;}
+      res=await capture(f);
+      if(res.val!==undefined){setV(f.k,res.val);render();highlight(f.k);}
+    }
+    const c=res&&res.cmd;
+    if(c==='stop')break;
+    if(c==='back'){i=Math.max(0,i-1);force=i;continue;}
+    if(c==='repeat'){force=i;continue;}
+    if(c==='clear'){setV(f.k,'');render();force=i;continue;}
+    i++;
+  }
+  const done=running;running=false;highlight(null);persist();
+  if(done){const sigs=F.fields.filter(f=>f.t==='sig'&&!getV(f.k)).length;await say('Form complete.'+(sigs?' Remember to sign on screen.':''));}
+  setStatus('Ready');
+}
+async function dictate(f,row,onVal){
+  if(!SR){alert('Voice is not supported in this browser.');return;}
+  running=true;highlight(f.k);const r=await capture(f,row);running=false;highlight(null);
+  if(r.val!==undefined)onVal(r.val);setStatus('Ready');
+}
+
+// ================= PO diary (NRF 017) =================
+const QUICK=['Arrived on site','Pre-work briefing completed','Protection requested','Protection authorised – No. ','Lookout(s) posted','Workers and equipment clear of the Danger Zone','Rail traffic passed – ID ','Protection suspended','Protection re-established','Amendment briefing given','Work completed, site clear','Protection fulfilled / handed back'];
+function addLog(text){const e={d:todayISO(),t:nowHM(),n:text};logArr().push(e);save();if(activeTab==='017')render();return e;}
+async function logOnce(){
+  if(!SR){alert('Voice is not supported in this browser.');return;}
+  running=true;const t=await listen();$('#live').textContent='';running=false;
+  if(t){const e=addLog(cap(t));await say(`Logged at ${e.t}. ${e.n}`);}else setStatus('Ready');
+}
+async function handsFreeLog(){
+  handsFree=true;running=true;render();
+  await say('Hands-free logging on. Speak an entry. Say delete last, read last, or stop listening.');
+  while(handsFree&&running){
+    const t=await listen();$('#live').textContent='';if(!handsFree||!running)break;if(!t)continue;
+    const n=norm(t);
+    if(/^(stop|stop listening|stop logging)$/.test(n))break;
+    if(/^(delete last|scratch that|undo)$/.test(n)){const a=logArr();if(a.length){a.pop();save();render();await say('Last entry deleted.');}continue;}
+    if(/^(read last|read back|repeat last)$/.test(n)){const a=logArr();await say(a.length?`${a[a.length-1].t}. ${a[a.length-1].n}`:'No entries yet.');continue;}
+    const e=addLog(cap(t));await say(`Logged ${e.t}. ${e.n}`);
+  }
+  handsFree=false;running=false;render();await say('Hands-free logging off.');
+}
+function renderLog(card){
+  const top=el('div','bar');
+  const b1=el('button','btn primary big');b1.textContent='🎙 Tap to log';b1.onclick=logOnce;
+  const b2=el('button','btn big'+(handsFree?' on':''));b2.textContent=handsFree?'■ Hands-free ON':'🎧 Hands-free';b2.onclick=()=>handsFree?stopAll():handsFreeLog();
+  const b3=el('button','btn big');b3.textContent='✍ Typed entry';b3.onclick=()=>{addLog('');setTimeout(()=>{const t=document.querySelectorAll('.log-row textarea');t[t.length-1]?.focus();},50);};
+  top.append(b1,b2,b3);card.appendChild(top);
+  const chips=el('div','chips');QUICK.forEach(q=>{const b=el('button','btn');b.textContent=q;b.onclick=()=>{addLog(q);if(/[– ]$/.test(q)){setTimeout(()=>{const t=document.querySelectorAll('.log-row textarea');const x=t[t.length-1];if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length);}},50);}};chips.appendChild(b);});
+  card.appendChild(chips);
+  const a=logArr();
+  if(!a.length){const p=el('div','small');p.textContent='No entries yet. Each entry is stamped with the date and time automatically.';card.appendChild(p);}
+  a.forEach((e,i)=>{
+    const r=el('div','log-row');
+    const d=el('input');d.type='date';d.value=e.d;d.oninput=()=>{e.d=d.value;save();};
+    const t=el('input');t.type='time';t.value=e.t;t.oninput=()=>{e.t=t.value;save();};
+    const n=el('textarea');n.value=e.n;n.rows=1;n.oninput=()=>{e.n=n.value;save();};
+    const x=el('button','btn sm danger');x.textContent='✕';x.onclick=()=>{if(confirm('Delete this diary entry?')){a.splice(i,1);save();render();}};
+    r.append(d,t,n,x);card.appendChild(r);
+  });
+}
+
+// ================= rendering =================
+function renderTabs(){$('#tabs').innerHTML='';FORMS.forEach(F=>{const b=el('button',F.id===activeTab?'on':'');b.textContent=F.short;b.onclick=()=>{if(running)stopAll();activeTab=F.id;LS.setItem('nrf_tab',F.id);renderTabs();render();window.scrollTo(0,0);};$('#tabs').appendChild(b);});}
+function render(){
+  const F=formById(activeTab);const area=$('#formArea');area.innerHTML='';
+  const card=el('div','card');card.innerHTML=`<h2>${esc(F.name)}</h2>`;area.appendChild(card);
+  if(F.special==='log')renderLog(card);else F.fields.forEach(f=>card.appendChild(renderField(f)));
+  $('#fillBtn').style.display=F.special==='log'?'none':'';
+  $('#skipFilled').parentElement.style.display=F.special==='log'?'none':'';
+}
+function micBtn(onclick){const m=el('button','mic');m.type='button';m.textContent='🎙️';m.title='Dictate';m.onclick=onclick;return m;}
+function inputFor(t,val,onset){
+  if(t==='area'){const x=el('textarea');x.value=val||'';x.oninput=()=>onset(x.value);return x;}
+  if(t==='time'){const g=el('div','tgroup');const x=el('input');x.type='time';x.value=val||'';x.oninput=()=>onset(x.value);const b=el('button','btn sm');b.type='button';b.textContent='Now';b.onclick=()=>{x.value=nowHM();onset(x.value);};g.append(x,b);return g;}
+  const x=el('input');x.type=t==='date'?'date':'text';if(t==='num')x.inputMode='decimal';x.value=val??'';x.oninput=()=>onset(x.value);return x;
+}
+function renderField(f){
+  const t=f.t||'text';const w=el('div','field');if(f.k)w.id=fid(f.k);
+  if(t==='h'){w.className='sec';w.innerHTML=esc(f.l)+(f.note?`<span class="small">${esc(f.note)}</span>`:'');return w;}
+  if(t==='info'){w.className='info';w.innerHTML=f.html;if(f.btn){const b=el('button','btn');b.textContent=f.btn.l;b.onclick=f.btn.fn;w.appendChild(b);}return w;}
+  if(t==='check'){w.innerHTML=`<label class="chk"><input type="checkbox" ${getV(f.k)?'checked':''}><span>${esc(f.l)}</span></label>`;w.querySelector('input').onchange=e=>setV(f.k,e.target.checked);return w;}
+  const lab=el('label');lab.innerHTML=esc(f.l)+(f.unit?` <span class="small">(${f.unit})</span>`:'');w.appendChild(lab);
+  if(f.q&&SR&&['text','num','area','time','select','multi'].includes(t))lab.appendChild(micBtn(()=>dictate(f,null,v=>{setV(f.k,v);render();})));
+  if(t==='multi'){const val=getV(f.k)||[];f.opts.forEach(o=>{const lb=el('label','chk inline');lb.innerHTML=`<input type="checkbox" ${val.includes(o)?'checked':''}> ${esc(o)}`;lb.querySelector('input').onchange=e=>{let a=(getV(f.k)||[]).filter(x=>x!==o);if(e.target.checked)a.push(o);setV(f.k,a);};w.appendChild(lb);});return w;}
+  if(t==='select'){const s=el('select');s.innerHTML='<option value=""></option>'+f.opts.map(o=>`<option ${getV(f.k)===o?'selected':''}>${esc(o)}</option>`).join('');s.onchange=()=>setV(f.k,s.value);w.appendChild(s);return w;}
+  if(t==='sig'){w.appendChild(sigWidget(getV(f.k),u=>{setV(f.k,u);render();},f.l));return w;}
+  if(t==='photo'){w.appendChild(photoWidget(f));return w;}
+  if(t==='table'){w.appendChild(renderTable(f));return w;}
+  if(t==='mwt'){w.appendChild(renderMwt(f));return w;}
+  w.appendChild(inputFor(t,getV(f.k),v=>setV(f.k,v)));return w;
+}
+function newRow(f){const r={};f.cols.forEach(c=>{if(c.auto==='now')r[c.k]=nowHM();});return r;}
+function renderTable(f){
+  const box=el('div');const rs=rows(f);
+  rs.forEach((row,i)=>{
+    const c=el('div','rowcard');const h=el('div','rowhead');h.innerHTML=`<span>${esc(cap(f.rowName))} ${i+1}</span>`;
+    const del=el('button','btn sm danger');del.textContent='✕';del.onclick=()=>{if(confirm('Remove this row?')){rs.splice(i,1);save();render();}};h.appendChild(del);c.appendChild(h);
+    const g=el('div','grid');
+    f.cols.forEach(col=>{
+      const t=col.t||'text';const cell=el('div',t==='area'||t==='check'?'wide':'');
+      if(t==='check'){cell.innerHTML=`<label class="chk"><input type="checkbox" ${row[col.k]?'checked':''}><span>${esc(col.l)}</span></label>`;cell.querySelector('input').onchange=e=>{row[col.k]=e.target.checked;save();};}
+      else if(t==='sig'){cell.innerHTML=`<label>${esc(col.l)}</label>`;cell.appendChild(sigWidget(row[col.k],u=>{row[col.k]=u;save();render();},`${col.l}${row.name?' – '+row.name:''}`));}
+      else{const lab=el('label');lab.textContent=col.l;if(col.q&&SR)lab.appendChild(micBtn(()=>dictate(col,row,v=>{row[col.k]=v;save();render();})));cell.appendChild(lab);cell.appendChild(inputFor(t,row[col.k],v=>{row[col.k]=v;save();}));}
+      g.appendChild(cell);
+    });
+    c.appendChild(g);box.appendChild(c);
+  });
+  if(!f.max||rs.length<f.max){const a=el('button','btn');a.textContent='＋ Add '+f.rowName;a.onclick=()=>{rs.push(newRow(f));save();render();};box.appendChild(a);}
+  return box;
+}
+function renderMwt(f){
+  const box=el('div');const rs=mwtRows(f);
+  const tb=el('table','mwt');tb.innerHTML='<tr><th>See Time (S) sec</th><th>Move Time (M) sec</th><th>Safe Time</th><th>MWT (S+M+10)</th><th>Track speed km/h</th><th>Min. sighting distance</th><th></th></tr>';
+  rs.forEach((r,i)=>{
+    const tr=el('tr');const inp=k=>{const td=el('td');const x=el('input');x.inputMode='decimal';x.value=r[k]??'';x.oninput=()=>{r[k]=x.value;save();upd();};td.appendChild(x);return td;};
+    const mw=el('td','calc'),ds=el('td','calc');
+    const upd=()=>{const c=calc(r);mw.textContent=c.mwt!==undefined?c.mwt+' sec':'–';ds.textContent=c.dist!==undefined&&c.dist!==''?c.dist+' m':'–';};
+    const safe=el('td');safe.textContent='10 sec';
+    const x=el('td');const d=el('button','btn sm danger');d.textContent='✕';d.onclick=()=>{rs.splice(i,1);save();render();};x.appendChild(d);
+    tr.append(inp('s'),inp('m'),safe,mw,inp('speed'),ds,x);tb.appendChild(tr);upd();
+  });
+  box.appendChild(tb);
+  const n=el('div','small');n.textContent='Add an additional 5 seconds of See Time if an additional Lookout is used. Sighting distance = MWT × track speed (km/h) ÷ 3.6, rounded up. Check against your own calculation.';box.appendChild(n);
+  if(!f.max||rs.length<f.max){const a=el('button','btn sm');a.textContent='＋ Add calculation';a.onclick=()=>{rs.push({});save();render();};box.appendChild(a);}
+  return box;
+}
+function sigWidget(val,cb,title){
+  const d=el('div');if(val){const i=el('img','sigimg');i.src=val;d.appendChild(i);}
+  const b=el('button','btn sm');b.type='button';b.textContent=val?'✍ Re-sign':'✍ Sign';b.onclick=()=>openPad(title||'Sign',cb);d.appendChild(b);return d;
+}
+function photoWidget(f){
+  const box=el('div');const arr=getV(f.k)||[];const th=el('div','thumbs');
+  arr.forEach((u,i)=>{const d=el('div','thumb');d.innerHTML=`<img src="${u}">`;const x=el('button','btn sm danger');x.textContent='✕';x.onclick=()=>{arr.splice(i,1);setV(f.k,arr);render();};d.appendChild(x);th.appendChild(d);});
+  const inp=el('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.display='none';
+  inp.onchange=async()=>{for(const file of inp.files)arr.push(await shrink(file));setV(f.k,arr);render();};
+  const b1=el('button','btn sm');b1.textContent='📷 Add photo';b1.onclick=()=>inp.click();
+  const b2=el('button','btn sm');b2.textContent='✏️ Sketch diagram';b2.onclick=()=>openPad('Sketch the worksite protection diagram',u=>{arr.push(u);setV(f.k,arr);render();},400);
+  const bar=el('div','bar');bar.append(b1,b2);box.append(th,bar,inp);return box;
+}
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',0.7));};img.src=URL.createObjectURL(file);});}
+
+// ================= signature / sketch pad =================
+let padCb=null,drawing=false;const padC=$('#pad'),pctx=padC.getContext('2d');
+function openPad(title,cb,h=220){$('#padTitle').textContent=title;padC.height=h;pctx.fillStyle='#fff';pctx.fillRect(0,0,padC.width,padC.height);pctx.lineWidth=2.5;pctx.lineCap='round';pctx.lineJoin='round';pctx.strokeStyle='#000';padCb=cb;$('#padModal').style.display='flex';}
+const pPos=e=>{const r=padC.getBoundingClientRect();return[(e.clientX-r.left)*padC.width/r.width,(e.clientY-r.top)*padC.height/r.height];};
+padC.onpointerdown=e=>{drawing=true;padC.setPointerCapture(e.pointerId);const[x,y]=pPos(e);pctx.beginPath();pctx.moveTo(x,y);};
+padC.onpointermove=e=>{if(!drawing)return;const[x,y]=pPos(e);pctx.lineTo(x,y);pctx.stroke();};
+padC.onpointerup=padC.onpointercancel=()=>drawing=false;
+$('#padClear').onclick=()=>{pctx.fillStyle='#fff';pctx.fillRect(0,0,padC.width,padC.height);};
+$('#padCancel').onclick=()=>{$('#padModal').style.display='none';};
+$('#padSave').onclick=()=>{$('#padModal').style.display='none';padCb&&padCb(padC.toDataURL('image/png'));};
+
+// ================= read back / briefing =================
+function fieldText(f){
+  const v=getV(f.k);const t=f.t||'text';
+  if(t==='check')return v?'Yes':'';
+  if(t==='multi')return(v||[]).join(', ');
+  if(t==='time'||t==='date'||t==='text'||t==='num'||t==='area'||t==='select')return t==='date'?fmtDate(v):(v||'')+(v&&f.unit?' '+f.unit:'');
+  return'';
+}
+async function readBack(){
+  const F=formById(activeTab);running=true;
+  if(F.special==='log'){const a=logArr().slice(-5);if(!a.length)await say('No diary entries yet.');for(const e of a){if(!running)break;await say(`${e.t}. ${e.n}`);}running=false;return;}
+  for(const f of F.fields){
+    if(!running)break;if(!f.k)continue;const t=f.t||'text';
+    if(t==='table'){const rs=rows(f);for(const [i,r] of rs.entries()){if(!running)break;const parts=f.cols.filter(c=>c.t!=='sig'&&filled(r[c.k])).map(c=>`${c.l}: ${c.t==='check'?'yes':r[c.k]}`);if(parts.length){highlight(f.k);await say(`${cap(f.rowName)} ${i+1}. ${parts.join('. ')}`);}}continue;}
+    if(t==='mwt'){for(const r of mwtRows(f)){const c=calc(r);if(c.mwt!==undefined){highlight(f.k);await say(`Minimum warning time ${c.mwt} seconds`+(c.dist!==''?`, sighting distance ${c.dist} metres.`:'.'));}}continue;}
+    const s=fieldText(f);if(s){highlight(f.k);await say(`${f.l.replace(/\(.*?\)/g,'')}: ${f.confirm?spell(s):s}`);}
+  }
+  running=false;highlight(null);
+}
+async function briefAloud(){
+  running=true;const v=V();const parts=['Worksite protection pre-work briefing.'];
+  if(v['job.poName'])parts.push(`Protection Officer: ${v['job.poName']}.`);
+  if(v['014.location'])parts.push(`Work location: ${v['014.location']}.`);
+  if(v['014.scope'])parts.push(`Scope of work: ${v['014.scope']}.`);
+  if(v['014.protection'])parts.push(`Worksite protection: ${v['014.protection']}. Refer to the Worksite Protection Plan for details.`);
+  rows(formById('014').fields.find(f=>f.k==='014.hazards')).forEach((r,i)=>{if(r.hazard)parts.push(`Hazard ${i+1}: ${r.hazard}. Control: ${r.control||'not yet recorded'}.${r.person?' Responsible: '+r.person+'.':''}`);});
+  parts.push('By signing this briefing, you acknowledge that you:');
+  ACK.forEach((a,i)=>parts.push(`${i+1}. ${a.replace('and/or','and or')}.`));
+  parts.push('If you do not understand any part of this briefing, ask the briefer now.');
+  for(const p of parts){if(!running)break;await say(p);}
+  running=false;
+}
+
+// ================= print / share =================
+function cellHTML(col,r){const v=r[col.k];if(col.t==='sig')return v?`<img src="${v}">`:'';if(col.t==='check')return v?'☑':'☐';return esc(v||'');}
+function printHTML(F){
+  const v=V();let h=`<h1>${esc(F.name)}</h1><div>${esc(jobTitle(job()))} — draft generated ${new Date().toLocaleString('en-AU')}</div>`;
+  if(F.special==='log'){h+='<table><tr><th style="width:90px">Date</th><th style="width:60px">Time</th><th>Notes</th></tr>'+logArr().map(e=>`<tr><td>${fmtDate(e.d)}</td><td>${e.t}</td><td>${esc(e.n)}</td></tr>`).join('')+'</table>';return h;}
+  for(const f of F.fields){
+    const t=f.t||'text';
+    if(t==='h'){h+=`<h3>${esc(f.l)}</h3>`;continue;}
+    if(t==='info'){h+=`<div>${f.html}</div>`;continue;}
+    if(t==='check'){h+=`<div class="kv"><b>${getV(f.k)?'☑':'☐'}</b><span>${esc(f.l)}</span></div>`;continue;}
+    if(t==='sig'){h+=`<div class="kv"><b>${esc(f.l)}</b><span>${getV(f.k)?`<img src="${getV(f.k)}" style="max-height:50px">`:''}</span></div>`;continue;}
+    if(t==='photo'){h+=`<div><b>${esc(f.l)}</b></div>`+(getV(f.k)||[]).map(u=>`<img src="${u}">`).join('');continue;}
+    if(t==='table'){const rs=rows(f);h+=`<table><tr>${f.cols.map(c=>`<th>${esc(c.l)}</th>`).join('')}</tr>${rs.map(r=>`<tr>${f.cols.map(c=>`<td>${cellHTML(c,r)}</td>`).join('')}</tr>`).join('')}</table>`;continue;}
+    if(t==='mwt'){h+='<table><tr><th>See Time (S)</th><th>Move Time (M)</th><th>Safe Time</th><th>MWT</th><th>Track speed</th><th>Min. sighting distance</th></tr>'+mwtRows(f).map(r=>{const c=calc(r);return`<tr><td>${esc(r.s||'')} sec</td><td>${esc(r.m||'')} sec</td><td>10 sec</td><td>${c.mwt??''} sec</td><td>${esc(r.speed||'')} km/h</td><td>${c.dist??''} m</td></tr>`;}).join('')+'</table>';continue;}
+    h+=`<div class="kv"><b>${esc(f.l)}</b><span>${esc(fieldText(f))}</span></div>`;
+  }
+  return h;
+}
+function formText(F){
+  let s=`${F.name}\n${jobTitle(job())}\n\n`;
+  if(F.special==='log')return s+logArr().map(e=>`${fmtDate(e.d)} ${e.t}  ${e.n}`).join('\n');
+  for(const f of F.fields){
+    const t=f.t||'text';
+    if(t==='h'){s+=`\n== ${f.l} ==\n`;continue;}
+    if(t==='check'){s+=`[${getV(f.k)?'x':' '}] ${f.l}\n`;continue;}
+    if(t==='table'){rows(f).forEach((r,i)=>{s+=`${cap(f.rowName)} ${i+1}: `+f.cols.filter(c=>c.t!=='sig').map(c=>`${c.l}: ${c.t==='check'?(r[c.k]?'Yes':'No'):(r[c.k]||'-')}`).join(' | ')+'\n';});continue;}
+    if(t==='mwt'){mwtRows(f).forEach(r=>{const c=calc(r);if(c.mwt!==undefined)s+=`MWT: S ${r.s} + M ${r.m} + 10 = ${c.mwt} sec @ ${r.speed||'?'} km/h → ${c.dist} m\n`;});continue;}
+    if(['sig','photo','info'].includes(t))continue;
+    s+=`${f.l}: ${fieldText(f)||'-'}\n`;
+  }
+  return s;
+}
+
+// ================= wiring =================
+$('#fillBtn').onclick=voiceFill;
+$('#stopBtn').onclick=stopAll;
+$('#readBtn').onclick=readBack;
+$('#printBtn').onclick=()=>{$('#printArea').innerHTML=printHTML(formById(activeTab));window.print();};
+$('#shareBtn').onclick=async()=>{const F=formById(activeTab);const txt=formText(F);if(navigator.share){try{await navigator.share({title:F.name,text:txt});}catch(e){}}else{await navigator.clipboard.writeText(txt);alert('Copied to clipboard. Paste it into an email or Teams.');}};
+$('#jobSel').onchange=e=>{stopAll();cur=e.target.value;persist();render();};
+$('#newJobBtn').onclick=()=>{stopAll();newJob(job());renderJobSel();render();};
+$('#delJobBtn').onclick=()=>{if(!confirm('Delete this whole shift (all its forms)? This cannot be undone.'))return;jobs=jobs.filter(j=>j.id!==cur);if(jobs.length)cur=jobs[0].id;else newJob();persist();renderJobSel();render();};
+$('#backupBtn').onclick=()=>{const b=new Blob([JSON.stringify(jobs)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`rail-voice-forms-backup_${todayISO()}.json`;a.click();URL.revokeObjectURL(a.href);};
+$('#restoreBtn').onclick=()=>$('#restoreFile').click();
+$('#restoreFile').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw 0;let n=0;data.forEach(j=>{if(j&&j.id&&j.v&&!jobs.some(x=>x.id===j.id)){jobs.push(j);n++;}});persist();renderJobSel();alert(`Restored ${n} shift(s).`);}catch(err){alert('That file is not a valid backup.');}e.target.value='';};
+if(synth)synth.onvoiceschanged=()=>{};
+renderJobSel();renderTabs();render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+</script>
+</body>
+</html>
