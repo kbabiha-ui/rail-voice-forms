@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Voice Forms">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="mobile-web-app-capable" content="yes">
+<script src="pdf-fill.js"></script>
 <style>
   :root{--bg:#0f1419;--card:#1a2129;--line:#2a333d;--txt:#e6edf3;--mut:#8b98a5;--acc:#f5a623;--ok:#3fb950;--bad:#f85149}
   *{box-sizing:border-box}
@@ -70,7 +71,7 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
   .chips button{font-size:13px;padding:6px 10px}
   .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20;padding:10px}
-  .sheet{background:var(--card);border-radius:10px;padding:14px;width:100%;max-width:640px}
+  .sheet{background:var(--card);border-radius:10px;padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto}
   #pad{width:100%;background:#fff;border-radius:6px;touch-action:none;display:block;margin:8px 0}
   #printArea{display:none}
   @media (max-width:560px){.log-row{grid-template-columns:1fr 1fr}.log-row textarea{grid-column:1/-1}}
@@ -109,12 +110,33 @@
       <button class="btn primary" id="fillBtn">▶ Fill by voice</button>
       <button class="btn" id="stopBtn">■ Stop</button>
       <button class="btn" id="readBtn">🔊 Read back</button>
-      <button class="btn" id="printBtn">🖨 Print / PDF</button>
+      <button class="btn" id="printBtn">📄 Form PDF</button>
       <button class="btn" id="shareBtn">📤 Share text</button>
       <label class="chk inline"><input type="checkbox" id="skipFilled" checked> Skip filled fields</label>
     </div>
     <div id="live"></div>
     <div class="small">While answering, say <b>"skip"</b>, <b>"go back"</b>, <b>"repeat"</b>, <b>"clear"</b> or <b>"stop"</b>. Say <b>"nil"</b> for nothing to report. For times, say <b>"now"</b> or something like "14 30". Signatures and photos are done on screen.</div>
+    <div class="warn small" id="netWarn" style="display:none;margin-top:8px;padding:8px;border-radius:6px"></div>
+    <details style="margin-top:10px">
+      <summary>⚙️ Voice settings &amp; offline voice</summary>
+      <div style="margin-top:10px">
+        <div class="info" id="localBox"><b>Offline (on-device) voice:</b> <span id="localStatus">checking…</span>
+          <div class="bar" style="margin-top:6px"><button class="btn sm" id="localInstall" style="display:none">⬇ Download offline voice</button></div>
+          <div class="small" style="margin-top:6px">With no data you can always tap a box and use your <b>keyboard's microphone</b> (Gboard or iPhone dictation), which works offline once its offline language pack is installed.</div>
+        </div>
+        <div class="grid">
+          <div><label>Wait this long after I stop talking</label>
+            <select id="setPause"><option value="1.2">1.2 sec (fast)</option><option value="2">2 sec</option><option value="3">3 sec</option><option value="4">4 sec (slow, lots of pauses)</option></select></div>
+          <div><label>After each diary entry</label>
+            <select id="setAck"><option value="beep">Beep only (fastest)</option><option value="read">Read the entry back</option></select></div>
+        </div>
+        <label class="chk" style="margin-top:10px"><input type="checkbox" id="setConfirm"> <span>Read back numbers (protection no., rail traffic ID, phone) and ask "Is that correct?"</span></label>
+        <label class="chk" style="margin-top:6px"><input type="checkbox" id="setLocal"> <span>Use on-device voice when available (works with no data)</span></label>
+        <div style="margin-top:10px"><label>Word fixes – one per line: <i>what it hears = what to write</i></label>
+          <textarea id="setFixes" rows="6"></textarea>
+          <div class="small">Words on the right are also given to the recogniser as hints, so it hears them correctly more often.</div></div>
+      </div>
+    </details>
   </div>
   <div id="formArea"></div>
   <div class="card">
@@ -126,7 +148,18 @@
     </div>
     <div class="small" style="margin-top:6px">Everything is stored on this device only, in this browser.</div>
   </div>
+  <div class="card">
+    <b>Unlocked blank forms (optional)</b>
+    <div class="small" style="margin:4px 0 8px">The Sydney Trains NRF PDFs are locked against editing, so <b>Form PDF</b> makes a print-on-form sheet instead. If your employer gives you <i>unlocked</i> fillable copies of the same versions, load them here and the app will write straight onto them.</div>
+    <div class="bar"><button class="btn sm" id="blankBtn">⬆ Load unlocked blank forms</button><input type="file" id="blankFile" accept="application/pdf" multiple style="display:none"></div>
+    <div class="small" id="blankStatus" style="margin-top:6px"></div>
+  </div>
 </main>
+<div class="modal" id="pdfModal"><div class="sheet">
+  <b id="pdfTitle">Form PDF ready</b>
+  <div id="pdfMsg" class="small" style="margin:8px 0"></div>
+  <div class="bar"><button class="btn primary" id="pdfOpen">Open</button><button class="btn" id="pdfShare">Share</button><button class="btn" id="pdfSave">Download</button><button class="btn" id="pdfClose">Close</button></div>
+</div></div>
 <div id="printArea"></div>
 <div class="modal" id="padModal"><div class="sheet">
   <b id="padTitle">Sign</b>
@@ -345,16 +378,88 @@ function say(text){
     setStatus('Speaking…','speak');synth.speak(u);
   });
 }
-function listen(){
+// ---- voice settings ----
+const DEFAULT_FIXES=`a s b = ASB
+t w a = TWA
+l p a = LPA
+t o a = TOA
+s k s = SKS
+c p o = CPO
+look out = Lookout
+hand signaller = Handsignaller
+danger zone = Danger Zone
+up main = Up Main
+down main = Down Main
+e s m l = ESML`;
+const SET=Object.assign({pause:'2',ack:'beep',confirm:true,local:true,fixes:DEFAULT_FIXES},JSON.parse(LS.getItem('nrf_settings')||'{}'));
+const saveSet=()=>LS.setItem('nrf_settings',JSON.stringify(SET));
+let FIXES=[];
+function parseFixes(){FIXES=SET.fixes.split('\n').map(l=>l.split('=')).filter(p=>p.length===2&&p[0].trim()&&p[1].trim()).map(([a,b])=>[new RegExp('\\b'+a.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s*')+'\\b','gi'),b.trim()]);}
+parseFixes();
+const fix=s=>FIXES.reduce((t,[re,to])=>t.replace(re,to),s);
+const VOCAB=['Protection Officer','Lookout','Lookouts','Handsignaller','Danger Zone','ASB','TWA','LPA','TOA','SKS','ESML','EOL key','possession','delineation','Up Main','Down Main','Up Local','Down Local','Up Suburban','Down Suburban','Country end','City end','worksite','Signaller','rail traffic','Workplace Supervisor','toolbox talk','near miss','points secured','blocking facilities','track speed','minimum warning time','cess','ballast','CPO','RSW','RIW'];
+let phrasesOK=!!window.SpeechRecognitionPhrase;
+function addPhrases(r){
+  if(!phrasesOK)return;
+  try{const words=[...new Set(VOCAB.concat(FIXES.map(f=>f[1])))];r.phrases=words.map(p=>new SpeechRecognitionPhrase(p,3.0));}catch(e){phrasesOK=false;}
+}
+// ---- on-device (offline) recognition, where the browser supports it ----
+let localOK=false,localLang='en-AU';
+async function checkLocal(){
+  const st=$('#localStatus'),btn=$('#localInstall');
+  if(!SR||typeof SR.available!=='function'){st.textContent="this browser can't do on-device voice yet, so voice needs data. Use the keyboard mic when offline.";return;}
+  for(const lang of ['en-AU','en-GB','en-US']){
+    let a;try{a=await SR.available({langs:[lang],processLocally:true});}catch(e){a='unavailable';}
+    if(a==='available'){localOK=true;localLang=lang;st.textContent=`ready (${lang}). Voice works with no data.`;btn.style.display='none';return;}
+    if(a==='downloadable'||a==='downloading'){localLang=lang;st.textContent=a==='downloading'?`downloading ${lang}…`:`not installed. Download it once (on Wi-Fi) to use voice with no data.`;btn.style.display=a==='downloadable'?'':'none';btn.textContent=`⬇ Download offline voice (${lang})`;return;}
+  }
+  st.textContent="not offered on this device. Use the keyboard mic when offline.";
+}
+async function installLocal(){
+  $('#localStatus').textContent='downloading… keep this page open.';$('#localInstall').style.display='none';
+  try{const ok=await SR.install({langs:[localLang],processLocally:true});if(!ok)throw 0;}catch(e){$('#localStatus').textContent='download failed. Try again on Wi-Fi.';$('#localInstall').style.display='';return;}
+  checkLocal();
+}
+function netWarn(msg){const w=$('#netWarn');w.innerHTML=msg;w.style.display='block';}
+// ---- feedback beep ----
+let actx;function beep(f=880,ms=110){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=0.12;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+ms/1000);}catch(e){}}
+
+// Listens until you've been quiet for the "wait" setting. If the browser cuts off mid-sentence it
+// quietly restarts and keeps adding to the same answer, so you don't have to say it again.
+function listen(maxWait=10000){
   return new Promise(res=>{
     if(!SR){res('');return;}
     try{rec&&rec.abort();}catch(e){}
-    const r=new SR();rec=r;r.lang='en-AU';r.interimResults=true;r.continuous=false;
-    let fin='';
-    r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else interim+=t;}$('#live').textContent=(fin+' '+interim).trim();};
-    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){alert('Microphone access is blocked. Allow the microphone for this page and try again.');running=false;handsFree=false;}};
-    r.onend=()=>{setStatus('Ready');res(fin.trim());};
-    setStatus('Listening…','listen');r.start();
+    const t0=Date.now(),pauseMs=()=>parseFloat(SET.pause)*1000;
+    let total='',seg='',lastHeard=0,stopping=false,fatal=false,resolved=false,silenceT=null;
+    const out=()=>fix((total+' '+seg).replace(/\s+/g,' ').trim());
+    const done=()=>{if(resolved)return;resolved=true;clearTimeout(silenceT);setStatus('Ready');res(out());};
+    const startOne=()=>{
+      const r=new SR();rec=r;seg='';
+      const local=SET.local&&localOK;
+      r.lang=local?localLang:'en-AU';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+      if(local)try{r.processLocally=true;}catch(e){}
+      addPhrases(r);
+      r.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;seg=s;lastHeard=Date.now();
+        $('#live').textContent=out();clearTimeout(silenceT);silenceT=setTimeout(()=>{stopping=true;try{rec.stop();}catch(x){}},pauseMs());};
+      r.onerror=e=>{
+        if(e.error==='not-allowed'||e.error==='service-not-allowed'){fatal=true;running=false;handsFree=false;alert('Microphone access is blocked. Allow the microphone for this page and try again.');}
+        else if(e.error==='network'){fatal=true;running=false;handsFree=false;netWarn('<b>No data connection, so voice recognition stopped.</b> Open ⚙️ Voice settings and download the offline voice (if your phone offers it), or tap a box and use your keyboard\'s mic. Typing and everything else still works offline.');}
+        else if(e.error==='phrases-not-supported'){phrasesOK=false;}
+        else if(e.error==='language-not-supported'&&local){localOK=false;}
+      };
+      r.onend=()=>{
+        total=(total+' '+seg).trim();seg='';
+        if(resolved)return;
+        if(stopping||fatal||!(running||handsFree))return done();
+        const now=Date.now();
+        if(!total){if(now-t0<maxWait){try{startOne();}catch(x){done();}return;}return done();}
+        if(now-lastHeard<pauseMs()){try{startOne();}catch(x){done();}return;}   // you were mid-sentence: keep going
+        done();
+      };
+      try{r.start();}catch(x){done();}
+    };
+    setStatus('Listening…','listen');startOne();
   });
 }
 function stopAll(){running=false;handsFree=false;try{rec&&rec.abort();}catch(e){}synth&&synth.cancel();highlight(null);setStatus('Stopped');$('#live').textContent='';if(activeTab==='017')render();}
@@ -383,7 +488,7 @@ async function ask(q){
     const t=await listen();$('#live').textContent='';
     if(!running)return{cmd:'stop'};
     if(t){const c=cmdOf(t);return c?{cmd:c}:{text:t};}
-    q="Sorry, I didn't catch that. "+q;
+    q=i===0?'Say again?':q;
   }
   return running?{cmd:'skip'}:{cmd:'stop'};
 }
@@ -409,7 +514,7 @@ async function capture(f,row){
     else if(t==='select'||t==='multi'){const m=matchOpts(f,val);if(!m.length){await say('The options are: '+f.opts.join(', ')+'.');continue;}val=t==='select'?m[0]:m;}
     else if(f.digits)val=val.trim().toUpperCase();
     else{val=cap(val.trim());if(t==='area'&&!/[.!?]$/.test(val))val+='.';}
-    if(f.confirm){const yn=await askYN(`I heard ${spell(val)}. Is that correct?`);if(yn==='no')continue;if(yn!=='yes')return{cmd:yn};}
+    if(f.confirm&&SET.confirm){const yn=await askYN(`I heard ${spell(val)}. Is that correct?`);if(yn==='no')continue;if(yn!=='yes')return{cmd:yn};}
     return{val};
   }
   return{cmd:'stop'};
@@ -494,7 +599,7 @@ function addLog(text){const e={d:todayISO(),t:nowHM(),n:text};logArr().push(e);s
 async function logOnce(){
   if(!SR){alert('Voice is not supported in this browser.');return;}
   running=true;const t=await listen();$('#live').textContent='';running=false;
-  if(t){const e=addLog(cap(t));await say(`Logged at ${e.t}. ${e.n}`);}else setStatus('Ready');
+  if(t){const e=addLog(cap(t));if(SET.ack==='read')await say(`Logged at ${e.t}. ${e.n}`);else beep();}else setStatus('Ready');
 }
 async function handsFreeLog(){
   handsFree=true;running=true;render();
@@ -505,7 +610,7 @@ async function handsFreeLog(){
     if(/^(stop|stop listening|stop logging)$/.test(n))break;
     if(/^(delete last|scratch that|undo)$/.test(n)){const a=logArr();if(a.length){a.pop();save();render();await say('Last entry deleted.');}continue;}
     if(/^(read last|read back|repeat last)$/.test(n)){const a=logArr();await say(a.length?`${a[a.length-1].t}. ${a[a.length-1].n}`:'No entries yet.');continue;}
-    const e=addLog(cap(t));await say(`Logged ${e.t}. ${e.n}`);
+    const e=addLog(cap(t));if(SET.ack==='read')await say(`Logged ${e.t}. ${e.n}`);else beep();
   }
   handsFree=false;running=false;render();await say('Hands-free logging off.');
 }
@@ -611,12 +716,12 @@ function shrink(file){return new Promise(res=>{const img=new Image();img.onload=
 
 // ================= signature / sketch pad =================
 let padCb=null,drawing=false;const padC=$('#pad'),pctx=padC.getContext('2d');
-function openPad(title,cb,h=220){$('#padTitle').textContent=title;padC.height=h;pctx.fillStyle='#fff';pctx.fillRect(0,0,padC.width,padC.height);pctx.lineWidth=2.5;pctx.lineCap='round';pctx.lineJoin='round';pctx.strokeStyle='#000';padCb=cb;$('#padModal').style.display='flex';}
+function openPad(title,cb,h=220){$('#padTitle').textContent=title;padC.height=h;pctx.clearRect(0,0,padC.width,padC.height);pctx.lineWidth=2.5;pctx.lineCap='round';pctx.lineJoin='round';pctx.strokeStyle='#000';padCb=cb;$('#padModal').style.display='flex';}
 const pPos=e=>{const r=padC.getBoundingClientRect();return[(e.clientX-r.left)*padC.width/r.width,(e.clientY-r.top)*padC.height/r.height];};
 padC.onpointerdown=e=>{drawing=true;padC.setPointerCapture(e.pointerId);const[x,y]=pPos(e);pctx.beginPath();pctx.moveTo(x,y);};
 padC.onpointermove=e=>{if(!drawing)return;const[x,y]=pPos(e);pctx.lineTo(x,y);pctx.stroke();};
 padC.onpointerup=padC.onpointercancel=()=>drawing=false;
-$('#padClear').onclick=()=>{pctx.fillStyle='#fff';pctx.fillRect(0,0,padC.width,padC.height);};
+$('#padClear').onclick=()=>{pctx.clearRect(0,0,padC.width,padC.height);};
 $('#padCancel').onclick=()=>{$('#padModal').style.display='none';};
 $('#padSave').onclick=()=>{$('#padModal').style.display='none';padCb&&padCb(padC.toDataURL('image/png'));};
 
@@ -690,7 +795,68 @@ function formText(F){
 $('#fillBtn').onclick=voiceFill;
 $('#stopBtn').onclick=stopAll;
 $('#readBtn').onclick=readBack;
-$('#printBtn').onclick=()=>{$('#printArea').innerHTML=printHTML(formById(activeTab));window.print();};
+// ---- settings UI ----
+$('#setPause').value=SET.pause;$('#setAck').value=SET.ack;$('#setConfirm').checked=SET.confirm;$('#setLocal').checked=SET.local;$('#setFixes').value=SET.fixes;
+$('#setPause').onchange=e=>{SET.pause=e.target.value;saveSet();};
+$('#setAck').onchange=e=>{SET.ack=e.target.value;saveSet();};
+$('#setConfirm').onchange=e=>{SET.confirm=e.target.checked;saveSet();};
+$('#setLocal').onchange=e=>{SET.local=e.target.checked;saveSet();};
+$('#setFixes').oninput=e=>{SET.fixes=e.target.value;saveSet();parseFixes();};
+$('#localInstall').onclick=installLocal;
+checkLocal();
+window.addEventListener('online',()=>{$('#netWarn').style.display='none';});
+
+// ---- blank forms (optional, unlocked copies only) kept in this browser ----
+const idb={db:null,
+  open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('rvf',1);r.onupgradeneeded=()=>r.result.createObjectStore('blanks');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));},
+  async op(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('blanks',mode);const q=fn(t.objectStore('blanks'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);});},
+  get(k){return this.op('readonly',s=>s.get(k));},set(k,v){return this.op('readwrite',s=>s.put(v,k));},keys(){return this.op('readonly',s=>s.getAllKeys());}};
+const PDF_FORMS=['017','014','015A','015B','015C','015D'];
+async function showBlanks(){try{const k=await idb.keys();$('#blankStatus').textContent=k&&k.length?'Loaded: NRF '+k.sort().join(', NRF '):'None loaded. Form PDF will make print-on-form sheets.';}catch(e){$('#blankStatus').textContent='';}}
+$('#blankBtn').onclick=()=>$('#blankFile').click();
+$('#blankFile').onchange=async e=>{
+  const msgs=[];
+  for(const f of e.target.files){
+    const key=f.name.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const id=['015A','015B','015C','015D','014','017'].find(x=>key.includes('NRF'+x)||key.includes(x));
+    if(!id){msgs.push(`${f.name}: can't tell which form this is (name it like NRF-015B.pdf).`);continue;}
+    const bytes=new Uint8Array(await f.arrayBuffer());
+    try{await loadPdfLib();await PDFLib.PDFDocument.load(bytes);}catch(err){msgs.push(`${f.name}: ${/encrypt/i.test(err.message)?'locked against editing, so not used.':'not a readable PDF.'}`);continue;}
+    await idb.set(id,bytes);msgs.push(`${f.name}: loaded as NRF ${id}.`);
+  }
+  e.target.value='';alert(msgs.join('\n'));showBlanks();
+};
+showBlanks();
+
+// ---- official form PDF ----
+let pdfLibP=null;
+function loadPdfLib(){return pdfLibP||(pdfLibP=window.PDFLib?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/pdf-lib.min.js';s.onload=res;s.onerror=()=>{pdfLibP=null;rej(new Error('Could not load the PDF maker. Open the app once with data so it can be saved for offline use.'));};document.head.appendChild(s);}));}
+let pdfBlob=null,pdfName='';
+async function makeFormPdf(){
+  const F=formById(activeTab);
+  if(!PDF_FORMS.includes(F.id)){$('#printArea').innerHTML=printHTML(F);window.print();return;}
+  setStatus('Making PDF…');
+  try{
+    await loadPdfLib();
+    let blank=null;try{blank=await idb.get(F.id);}catch(e){}
+    const r=await NRFFill.fill(F.id,V(),blank||null,PDFLib);
+    pdfBlob=new Blob([r.bytes],{type:'application/pdf'});
+    pdfName=`NRF-${F.id}_${V()['job.date']||todayISO()}${r.overlay?'_print-on-form':''}.pdf`;
+    $('#pdfTitle').textContent=r.overlay?'Print-on-form sheet ready':'Filled form ready';
+    $('#pdfMsg').innerHTML=(r.overlay
+      ?`This PDF has <b>only your answers</b>, placed to land in the boxes of the official <b>${esc(F.name)}</b>. Put the blank paper form in the printer and print this at <b>100% / Actual size</b> (not "Fit to page"). Print one test page on plain paper first and hold it over a blank form to check it lines up.`
+      :`Your answers are written onto your loaded blank of ${esc(F.name)}.`)
+      +(r.warnings.length?`<div class="warn" style="margin-top:8px;padding:6px;border-radius:6px">${r.warnings.map(esc).join('<br>')}</div>`:'');
+    $('#pdfShare').style.display=navigator.canShare&&navigator.canShare({files:[new File([pdfBlob],pdfName,{type:'application/pdf'})]})?'':'none';
+    $('#pdfModal').style.display='flex';
+  }catch(e){alert('Could not make the PDF: '+e.message);}
+  setStatus('Ready');
+}
+$('#printBtn').onclick=makeFormPdf;
+$('#pdfOpen').onclick=()=>{const u=URL.createObjectURL(pdfBlob);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000);};
+$('#pdfSave').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(pdfBlob);a.download=pdfName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);};
+$('#pdfShare').onclick=async()=>{try{await navigator.share({files:[new File([pdfBlob],pdfName,{type:'application/pdf'})],title:pdfName});}catch(e){}};
+$('#pdfClose').onclick=()=>{$('#pdfModal').style.display='none';};
 $('#shareBtn').onclick=async()=>{const F=formById(activeTab);const txt=formText(F);if(navigator.share){try{await navigator.share({title:F.name,text:txt});}catch(e){}}else{await navigator.clipboard.writeText(txt);alert('Copied to clipboard. Paste it into an email or Teams.');}};
 $('#jobSel').onchange=e=>{stopAll();cur=e.target.value;persist();render();};
 $('#newJobBtn').onclick=()=>{stopAll();newJob(job());renderJobSel();render();};
